@@ -79,7 +79,7 @@ def add_header_footer(doc):
     header.is_linked_to_previous = False
     hp = header.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    run = hp.add_run("SAP EAM Business Function Test Report | LOG_EAM_CI")
+    run = hp.add_run("SAP EAM BF Test Report | LOG_EAM_CI_14+17 · 10 · 3 · 6 · 8 · 20")
     set_run_font(run, size=9, color=GRAY, italic=True)
 
     footer = section.footer
@@ -284,7 +284,10 @@ def build():
 
     subtitle = doc.add_paragraph()
     subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = subtitle.add_run("LOG_EAM_CI_17  ·  LOG_EAM_CI_10  ·  LOG_EAM_CI_3\nLOG_EAM_CI_6  ·  LOG_EAM_CI_8  ·  LOG_EAM_CI_20")
+    run = subtitle.add_run(
+        "LOG_EAM_CI_14 + LOG_EAM_CI_17  ·  LOG_EAM_CI_10  ·  LOG_EAM_CI_3\n"
+        "LOG_EAM_CI_6  ·  LOG_EAM_CI_8  ·  LOG_EAM_CI_20"
+    )
     set_run_font(run, size=12, color=ACCENT)
 
     note = doc.add_paragraph()
@@ -297,14 +300,18 @@ def build():
         doc,
         [
             ("Document Title", "SAP EAM Business Function Test Report"),
-            ("Business Functions", "LOG_EAM_CI_17, LOG_EAM_CI_10, LOG_EAM_CI_3, LOG_EAM_CI_6, LOG_EAM_CI_8, LOG_EAM_CI_20"),
+            (
+                "Business Functions",
+                "LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped), LOG_EAM_CI_10, LOG_EAM_CI_3, "
+                "LOG_EAM_CI_6, LOG_EAM_CI_8, LOG_EAM_CI_20",
+            ),
             ("Module", "Plant Maintenance / Enterprise Asset Management (EAM)"),
             ("System / Client", "_______________________________"),
             ("Release / SP Level", "_______________________________"),
             ("Test Environment", "☐ DEV   ☐ QAS   ☐ PRE-PROD   ☐ Other: ________"),
             ("Tester Name", "_______________________________"),
             ("Test Period", "From ____________  To ____________"),
-            ("Document Version", "1.0"),
+            ("Document Version", "1.1"),
             ("Status", "☐ Draft   ☐ In Progress   ☐ Completed   ☐ Signed Off"),
         ],
     )
@@ -333,7 +340,7 @@ def build():
 
     add_heading_styled(doc, "1.2 In Scope", level=2)
     for item in [
-        "LOG_EAM_CI_17 — Mass maintenance of task lists (IA38) & End-of-Use dates",
+        "LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped) — IA38/IA39 task list–operation list, mass change EQ/FL & task lists, End-of-Use dates, notification code sort",
         "LOG_EAM_CI_10 — Maintenance plan cycle info, copy plans, collective measurement entry",
         "LOG_EAM_CI_3 — Inspection rounds, manual requirement dates, order release control, action log, WCM",
         "LOG_EAM_CI_6 — Call horizon in days, document flow, DMS in orders, cost visibility",
@@ -341,6 +348,16 @@ def build():
         "LOG_EAM_CI_20 — Follow-on notifications from maintenance orders",
     ]:
         add_bullet(doc, item)
+
+    add_para(
+        doc,
+        "Note: LOG_EAM_CI_14 and LOG_EAM_CI_17 are tested as one linked package. "
+        "CI_14 introduces the combined task list/operation list (IA38/IA39) and enhanced technical-object mass change; "
+        "CI_17 extends IA38 with mass maintenance of task list headers/operations and adds End-of-Use date lifecycle control.",
+        size=10,
+        italic=True,
+        color=GRAY,
+    )
 
     add_heading_styled(doc, "1.3 Out of Scope", level=2)
     add_bullet(doc, "Performance / load testing")
@@ -359,6 +376,9 @@ def build():
 
     add_heading_styled(doc, "1.5 Test Case Index", level=2)
     index = [
+        ("TC-14-01", "LOG_EAM_CI_14", "IA38 / IA39 combined task list and operation list"),
+        ("TC-14-02", "LOG_EAM_CI_14", "Enhanced mass change for equipment & functional locations (IE05 / IL05)"),
+        ("TC-14-03", "LOG_EAM_CI_14", "Sort notification catalog codes by description"),
         ("TC-17-01", "LOG_EAM_CI_17", "Mass change task list headers & operations (IA38)"),
         ("TC-17-02", "LOG_EAM_CI_17", "End-of-Use date for equipment & functional locations"),
         ("TC-10-01", "LOG_EAM_CI_10", "Display maintenance plan cycle information (IP17/IP18)"),
@@ -398,28 +418,140 @@ def build():
     doc.add_page_break()
 
     # ========== BF SECTIONS ==========
-    # ---- LOG_EAM_CI_17 ----
-    add_heading_styled(doc, "2. LOG_EAM_CI_17 — Mass Task List Maintenance & Lifecycle Dates", level=1)
+    # ---- LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped) ----
+    add_heading_styled(
+        doc,
+        "2. LOG_EAM_CI_14 + LOG_EAM_CI_17 — Task List Lists, Mass Change & Lifecycle Dates",
+        level=1,
+    )
     add_para(
         doc,
-        "Business Value: Enables mass maintenance of task lists and operations via IA38 and introduces "
-        "lifecycle management (End-of-Use dates) for technical objects.",
+        "These business functions are linked and tested as one package. "
+        "LOG_EAM_CI_14 delivers the combined task list/operation list (IA38/IA39), enhanced mass change "
+        "for equipment and functional locations, and notification code sorting by description. "
+        "LOG_EAM_CI_17 builds on IA38 with mass maintenance of task list headers/operations "
+        "(online/background, with/without change numbers) and introduces End-of-Use dates for technical objects.",
         size=10,
         italic=True,
     )
-    add_para(doc, "Key benefits under test:", size=10, bold=True, color=STEEL, space_after=2)
-    add_bullet(doc, "Mass updates of task list headers, operations, and customer fields (online / background, with/without change number)")
+    add_para(doc, "Key benefits under test (CI_14):", size=10, bold=True, color=STEEL, space_after=2)
+    add_bullet(doc, "IA38 / IA39 — single list view of task list headers and operations with key indicators and navigation")
+    add_bullet(doc, "Enhanced mass change of additional / customer-specific fields for equipment (IE05) and functional locations (IL05)")
+    add_bullet(doc, "Sort catalog codes by description in maintenance notifications")
+    add_para(doc, "Key benefits under test (CI_17):", size=10, bold=True, color=STEEL, space_after=2)
+    add_bullet(doc, "Mass updates of task list headers, operations, and customer fields via IA38 (online / background, with/without change number)")
     add_bullet(doc, "End-of-Use date on equipment and functional locations with configurable warning/error in order & notification processing")
+
+    add_heading_styled(doc, "2.1 LOG_EAM_CI_14 — Foundation capabilities", level=2)
+
+    add_test_case(
+        doc,
+        "TC-14-01",
+        "IA38 / IA39 combined task list and operation list",
+        "Verify task lists and operations can be displayed and processed in a single list via IA38 (change) and IA39 (display).",
+        "LOG_EAM_CI_14 activated; several task lists with operations (configurable/hierarchical task lists are excluded from the list).",
+        [
+            (
+                "Enter transaction IA39 (Display Task Lists and Operations). Enter selection criteria for task lists and/or operations. Execute.",
+                "Result list shows task list header data and corresponding operation data in one view.",
+            ),
+            (
+                "Confirm indicators are available where applicable (e.g. long text, document assignment; for operations: components, PRT, packages, inspection characteristics).",
+                "Key indicators / fields are visible in the combined list.",
+            ),
+            (
+                "Navigate from a list row to task list detail, and optionally to equipment, functional location, or work center.",
+                "Navigation to related master data works.",
+            ),
+            (
+                "Enter IA38 (Change). Select rows and confirm change-mode processing is available for the list.",
+                "IA38 opens in change context; list supports further mass-change testing under TC-17-01.",
+            ),
+        ],
+        "IA38/IA39 provide a one-stop combined list of task lists and operations with indicators and navigation (foundation for CI_17 mass change).",
+        [
+            "IA39 selection screen with criteria",
+            "IA39 combined result list (header + operations)",
+            "Navigation to task list or technical object detail",
+            "IA38 change-mode list (proof of change transaction)",
+        ],
+    )
+
+    add_test_case(
+        doc,
+        "TC-14-02",
+        "Enhanced mass change for equipment & functional locations (IE05 / IL05)",
+        "Verify mass change supports additional fields (including customer-specific data tab where configured) for multiple equipment/FL in list transactions.",
+        "LOG_EAM_CI_14 activated; authorization for mass change (e.g. I_MASS if user status mass change is used); sample EQ/FL in IE05/IL05.",
+        [
+            (
+                "Enter IE05 (Change Equipment). Select multiple equipment records and execute the list.",
+                "Equipment list displayed.",
+            ),
+            (
+                "Start Mass Change. Review available tab pages / additional fields (aligned with equipment tabs) and Customer-Specific Data if custom fields exist.",
+                "Enhanced field set is available for simultaneous change.",
+            ),
+            (
+                "Change one or more fields for the selection. Save / execute mass change.",
+                "Selected equipment updated; success/log messages shown.",
+            ),
+            (
+                "Repeat with IL05 for functional locations (additional fields / customer-specific data as applicable).",
+                "Functional locations mass-changed successfully.",
+            ),
+            (
+                "Optional: Mass-change user status from the list if authorised (I_MASS).",
+                "User status updated for selected objects.",
+            ),
+        ],
+        "Mass change on IE05/IL05 covers the enhanced field set (and customer fields where set up); objects reflect the new values.",
+        [
+            "IE05 list with multiple equipment selected",
+            "Mass change dialog showing additional / customer-specific fields",
+            "IE03 proof of updated equipment field",
+            "IL05 / IL03 equivalent for functional locations",
+        ],
+    )
+
+    add_test_case(
+        doc,
+        "TC-14-03",
+        "Sort notification catalog codes by description",
+        "Verify catalog codes in notifications can be sorted by description (and back by code) for items, causes, tasks, and activities.",
+        "LOG_EAM_CI_14 activated; notification with catalog profile / code groups maintained.",
+        [
+            (
+                "Create or change a notification (IW21/IW22). Open catalog code selection for an item (or cause/task/activity).",
+                "Code selection list displayed.",
+            ),
+            (
+                "Use the sort-by-description control / button. Review the order of codes.",
+                "Codes are sorted by description (code groups themselves are not re-sorted).",
+            ),
+            (
+                "Switch sort back by code. Confirm behaviour for another catalog field (e.g. cause or activity).",
+                "Sort toggles correctly across catalog selection fields.",
+            ),
+        ],
+        "Notification catalog codes can be sorted by description for easier selection.",
+        [
+            "IW21/IW22 catalog selection before sort",
+            "Same list sorted by description",
+        ],
+    )
+
+    add_heading_styled(doc, "2.2 LOG_EAM_CI_17 — Extensions on IA38 & lifecycle dates", level=2)
 
     add_test_case(
         doc,
         "TC-17-01",
         "Mass change of task lists and operations (IA38)",
-        "Verify that task list headers and operations can be mass-changed via IA38 online (and optionally in background).",
-        "At least 2–3 existing task lists (general or equipment/FL task lists) with operations; optional change number.",
+        "Verify that task list headers and operations can be mass-changed via IA38 online (and optionally in background). Requires CI_14 IA38 list (TC-14-01).",
+        "LOG_EAM_CI_14 and LOG_EAM_CI_17 activated; at least 2–3 existing task lists with operations; optional change number.",
         [
             (
-                "Enter transaction IA38 (Change Task Lists and Operations in Mass).",
+                "Enter transaction IA38 (Change Task Lists and Operations in Mass) — same combined list introduced with CI_14.",
                 "Selection screen for task lists / operations is displayed.",
             ),
             (
@@ -447,7 +579,7 @@ def build():
                 "Change number linked / job scheduled; updates applied as expected.",
             ),
         ],
-        "Selected task list headers and operations are updated correctly; audit/success messages are clear; optional background and change-number runs succeed.",
+        "Selected task list headers and operations are updated correctly via IA38 mass change; optional background and change-number runs succeed.",
         [
             "IA38 selection screen with criteria entered",
             "IA38 result list with multiple rows selected before mass change",
@@ -461,7 +593,7 @@ def build():
         "TC-17-02",
         "End-of-Use date for equipment and functional locations",
         "Verify End-of-Use date can be maintained on technical objects and triggers configured warning/error during order or notification processing.",
-        "Equipment (IE01/IE02) and Functional Location (IL01/IL02); customizing for message type (warning/error) known or documented by consultant.",
+        "LOG_EAM_CI_17 activated; Equipment (IE01/IE02) and Functional Location (IL01/IL02); customizing for message type (warning/error) known or documented by consultant.",
         [
             (
                 "Open equipment in IE02. Locate End-of-Use / End of Usage date field (lifecycle data).",
@@ -1031,7 +1163,7 @@ def build():
 
     summary = doc.add_table(rows=6, cols=2)
     summary_rows = [
-        ("Total test cases", "19"),
+        ("Total test cases", "22"),
         ("Passed", "________"),
         ("Failed", "________"),
         ("Blocked", "________"),

@@ -2,7 +2,7 @@
 
 Professional test report for SAP Plant Maintenance (EAM) business functions:
 
-- `LOG_EAM_CI_17`
+- `LOG_EAM_CI_14` + `LOG_EAM_CI_17` *(grouped — IA38/IA39 foundation + mass change & End-of-Use)*
 - `LOG_EAM_CI_10`
 - `LOG_EAM_CI_3`
 - `LOG_EAM_CI_6`
