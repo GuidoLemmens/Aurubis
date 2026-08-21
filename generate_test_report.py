@@ -229,21 +229,30 @@ def add_screenshot_placeholder(doc, caption, height_inches=2.2):
 
 
 def result_line(doc):
-    table = doc.add_table(rows=1, cols=4)
-    labels = ["☐ Pass", "☐ Fail", "☐ Blocked", "☐ N/A"]
+    table = doc.add_table(rows=1, cols=3)
+    labels = ["☐  PASS", "☐  FAIL", "☐  N/A"]
+    fills = ["E2EFDA", "FCE4D6", "D9E2F3"]
     for i, label in enumerate(labels):
         cell = table.rows[0].cells[i]
-        status_box_row(cell, label)
-        set_cell_borders(cell, color="BFBFBF", sz="6")
+        cell.text = ""
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(10)
+        p.paragraph_format.space_after = Pt(10)
+        run = p.add_run(label)
+        set_run_font(run, size=14, bold=True, color=NAVY)
+        shade_cell(cell, fills[i])
+        set_cell_borders(cell, "1F4E79", "12")
+        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.space_after = Pt(8)
-    run = p.add_run("Actual Result / Comments: _______________________________________________________________")
-    set_run_font(run, size=9, color=GRAY)
-    run2_p = doc.add_paragraph()
-    run2_p.paragraph_format.space_after = Pt(10)
-    run2 = run2_p.add_run("Tester initials / Date: ____________ / ____________")
-    set_run_font(run2, size=9, color=GRAY)
+    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_after = Pt(4)
+    run = p.add_run("Comments: _______________________________________________________________________________")
+    set_run_font(run, size=10, color=GRAY)
+    p2 = doc.add_paragraph()
+    p2.paragraph_format.space_after = Pt(10)
+    run2 = p2.add_run("          _______________________________________________________________________________")
+    set_run_font(run2, size=10, color=GRAY)
 
 
 def add_test_case(doc, tc_id, title, objective, prerequisites, steps, expected, screenshot_captions):
@@ -367,7 +376,7 @@ def build():
     add_para(
         doc,
         "How to use this report: Execute each test case in sequence. Capture screenshots at every placeholder. "
-        "Mark Pass / Fail / Blocked / N/A. Complete the sign-off section when all cases are finished.",
+        "Mark Pass / Fail / N/A and add a short comment if needed. Complete the sign-off section when all cases are finished.",
         size=10,
         italic=True,
         color=GRAY,
@@ -1121,7 +1130,7 @@ def build():
         doc,
         "ACTIVATION STATUS: Will be activated on S8S WITH LIMITATIONS. LOG_EAM_SIMPLICITY will currently not be activated "
         "and appears to be a precondition for certain activities; some CI_6 features may be unavailable or reduced. "
-        "Document any missing function as Blocked / N/A with comment referencing SIMPLICITY.",
+        "Document any missing function as N/A with comment referencing SIMPLICITY.",
         size=10,
         bold=True,
         color=RGBColor(0xBF, 0x8F, 0x00),
@@ -1400,12 +1409,11 @@ def build():
     add_heading_styled(doc, "8. Test Execution Summary", level=1)
     add_para(doc, "Complete after all test cases. Enter counts and overall verdict.", size=10, italic=True)
 
-    summary = doc.add_table(rows=6, cols=2)
+    summary = doc.add_table(rows=5, cols=2)
     summary_rows = [
         ("Total test cases", "22"),
         ("Passed", "________"),
         ("Failed", "________"),
-        ("Blocked", "________"),
         ("N/A", "________"),
         ("Overall result", "☐ Passed   ☐ Passed with observations   ☐ Failed"),
     ]
