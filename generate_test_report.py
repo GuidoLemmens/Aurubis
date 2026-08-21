@@ -52,6 +52,51 @@ def set_cell_borders(cell, color="1F4E79", sz="8"):
     tcPr.append(tcBorders)
 
 
+def add_hyperlink(paragraph, text, url, size=8, color=ACCENT):
+    """Add a clickable hyperlink run to a paragraph."""
+    part = paragraph.part
+    r_id = part.relate_to(
+        url,
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+        is_external=True,
+    )
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+    new_run = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    color_el = OxmlElement("w:color")
+    color_el.set(qn("w:val"), "0563C1")
+    u = OxmlElement("w:u")
+    u.set(qn("w:val"), "single")
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), str(int(size * 2)))
+    rFonts = OxmlElement("w:rFonts")
+    rFonts.set(qn("w:ascii"), "Calibri")
+    rFonts.set(qn("w:hAnsi"), "Calibri")
+    rPr.append(rFonts)
+    rPr.append(color_el)
+    rPr.append(u)
+    rPr.append(sz)
+    new_run.append(rPr)
+    text_el = OxmlElement("w:t")
+    text_el.set(qn("xml:space"), "preserve")
+    text_el.text = text
+    new_run.append(text_el)
+    hyperlink.append(new_run)
+    paragraph._p.append(hyperlink)
+    return hyperlink
+
+
+def set_cell_text(cell, text, size=9, bold=False, color=None, center=False):
+    cell.text = ""
+    p = cell.paragraphs[0]
+    if center:
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = p.add_run(text)
+    set_run_font(run, size=size, bold=bold, color=color)
+    return p
+
+
 def set_narrow_margins(section):
     section.top_margin = Cm(1.8)
     section.bottom_margin = Cm(1.8)
@@ -79,7 +124,7 @@ def add_header_footer(doc):
     header.is_linked_to_previous = False
     hp = header.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    run = hp.add_run("SAP EAM BF Test Report | LOG_EAM_CI_14+17 · 10 · 3 · 6 · 8 · 20")
+    run = hp.add_run("SAP EAM BF Test Report | S8S Activation · CI_14+17 · 6 · 8 · 10 · 20")
     set_run_font(run, size=9, color=GRAY, italic=True)
 
     footer = section.footer
@@ -302,16 +347,18 @@ def build():
             ("Document Title", "SAP EAM Business Function Test Report"),
             (
                 "Business Functions",
-                "LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped), LOG_EAM_CI_10, LOG_EAM_CI_3, "
-                "LOG_EAM_CI_6, LOG_EAM_CI_8, LOG_EAM_CI_20",
+                "LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped), LOG_EAM_CI_10, LOG_EAM_CI_3 (deferred), "
+                "LOG_EAM_CI_6 (limited), LOG_EAM_CI_8, LOG_EAM_CI_20",
             ),
             ("Module", "Plant Maintenance / Enterprise Asset Management (EAM)"),
+            ("Primary Test System", "S8S (BF activation + testing)"),
+            ("Follow-on Systems", "S1D / S1Q → S1P (after approval; 17 & 20 pending licence clarification)"),
             ("System / Client", "_______________________________"),
             ("Release / SP Level", "_______________________________"),
-            ("Test Environment", "☐ DEV   ☐ QAS   ☐ PRE-PROD   ☐ Other: ________"),
+            ("Test Environment", "☑ S8S   ☐ S1D   ☐ S1Q   ☐ S1P   ☐ Other: ________"),
             ("Tester Name", "_______________________________"),
             ("Test Period", "From ____________  To ____________"),
-            ("Document Version", "1.1"),
+            ("Document Version", "1.2"),
             ("Status", "☐ Draft   ☐ In Progress   ☐ Completed   ☐ Signed Off"),
         ],
     )
@@ -340,12 +387,11 @@ def build():
 
     add_heading_styled(doc, "1.2 In Scope", level=2)
     for item in [
-        "LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped) — IA38/IA39 task list–operation list, mass change EQ/FL & task lists, End-of-Use dates, notification code sort",
-        "LOG_EAM_CI_10 — Maintenance plan cycle info, copy plans, collective measurement entry",
-        "LOG_EAM_CI_3 — Inspection rounds, manual requirement dates, order release control, action log, WCM",
-        "LOG_EAM_CI_6 — Call horizon in days, document flow, DMS in orders, cost visibility",
-        "LOG_EAM_CI_8 — Material availability in IW38, plan call info, descriptions, measurement visibility",
-        "LOG_EAM_CI_20 — Follow-on notifications from maintenance orders",
+        "LOG_EAM_CI_14 + LOG_EAM_CI_17 (grouped) — IA38/IA39 task list–operation list, mass change EQ/FL & task lists, End-of-Use dates, notification code sort — activate on S8S",
+        "LOG_EAM_CI_10 — Maintenance plan cycle info, copy plans, collective measurement entry — activate on S8S",
+        "LOG_EAM_CI_6 — Call horizon in days, document flow, DMS in orders, cost visibility — activate on S8S with limitations (without LOG_EAM_SIMPLICITY)",
+        "LOG_EAM_CI_8 — Material availability in IW38, plan call info, descriptions, measurement visibility — activate on S8S",
+        "LOG_EAM_CI_20 — Follow-on notifications from maintenance orders — activate on S8S (S1P pending licence confirmation)",
     ]:
         add_bullet(doc, item)
 
@@ -359,14 +405,26 @@ def build():
         color=GRAY,
     )
 
-    add_heading_styled(doc, "1.3 Out of Scope", level=2)
+    add_heading_styled(doc, "1.3 Deferred / Not Activated (Current Decision)", level=2)
+    add_bullet(doc, "LOG_EAM_SIMPLICITY — Will currently not be activated on S8S (expected costs; clarification ongoing). Listed as a precondition for certain LOG_EAM_CI_6 activities.")
+    add_bullet(doc, "LOG_EAM_CI_3 — Will currently not be activated on S8S (expected costs; clarification ongoing). Test cases retained for reference / future activation.")
+    add_para(
+        doc,
+        "* These Business Functions are still subject of clarification; a different SAP contact has been approached. Expecting this will be more successful.",
+        size=9,
+        italic=True,
+        color=GRAY,
+    )
+    add_heading_styled(doc, "1.4 Out of Scope", level=2)
     add_bullet(doc, "Performance / load testing")
     add_bullet(doc, "Authorisation redesign (beyond verifying enhanced checks where noted)")
     add_bullet(doc, "Custom Z-developments not related to the listed business functions")
+    add_bullet(doc, "Full functional scope of LOG_EAM_CI_6 that depends on LOG_EAM_SIMPLICITY (until that BF is clarified/activated)")
 
-    add_heading_styled(doc, "1.4 Prerequisites (Global)", level=2)
+    add_heading_styled(doc, "1.5 Prerequisites (Global)", level=2)
     for item in [
-        "Business functions listed above are activated (SFW5) in the test client",
+        "Business functions planned for S8S are activated (SFW5) in the test client as per Section 1.6",
+        "Tester users are activated on S8S for BF activation + testing",
         "Tester has PM planner / maintenance roles with access to IA*, IP*, IW*, IE*, IL*, IQ* transactions",
         "Sample master data available: equipment, functional locations, task lists, maintenance plans, measuring points",
         "At least one change number (if testing with change numbers) and factory calendar maintained",
@@ -374,46 +432,210 @@ def build():
     ]:
         add_bullet(doc, item)
 
-    add_heading_styled(doc, "1.5 Test Case Index", level=2)
-    index = [
-        ("TC-14-01", "LOG_EAM_CI_14", "IA38 / IA39 combined task list and operation list"),
-        ("TC-14-02", "LOG_EAM_CI_14", "Enhanced mass change for equipment & functional locations (IE05 / IL05)"),
-        ("TC-14-03", "LOG_EAM_CI_14", "Sort notification catalog codes by description"),
-        ("TC-17-01", "LOG_EAM_CI_17", "Mass change task list headers & operations (IA38)"),
-        ("TC-17-02", "LOG_EAM_CI_17", "End-of-Use date for equipment & functional locations"),
-        ("TC-10-01", "LOG_EAM_CI_10", "Display maintenance plan cycle information (IP17/IP18)"),
-        ("TC-10-02", "LOG_EAM_CI_10", "Copy maintenance plan from reference plan"),
-        ("TC-10-03", "LOG_EAM_CI_10", "Collective entry of measurement documents"),
-        ("TC-03-01", "LOG_EAM_CI_3", "Inspection rounds — technical objects at operation level"),
-        ("TC-03-02", "LOG_EAM_CI_3", "Manual requirement dates for components"),
-        ("TC-03-03", "LOG_EAM_CI_3", "Orders from plans not released automatically"),
-        ("TC-03-04", "LOG_EAM_CI_3", "Action log for task lists"),
-        ("TC-03-05", "LOG_EAM_CI_3", "Work Clearance Management — Lineups / Verification Lists"),
-        ("TC-06-01", "LOG_EAM_CI_6", "Call horizon in calendar / working days"),
-        ("TC-06-02", "LOG_EAM_CI_6", "Enhanced document flow in maintenance orders"),
-        ("TC-06-03", "LOG_EAM_CI_6", "Document management at order / operation level"),
-        ("TC-06-04", "LOG_EAM_CI_6", "Cost visibility (estimated / planned / actual)"),
-        ("TC-08-01", "LOG_EAM_CI_8", "Material availability check from IW38"),
-        ("TC-08-02", "LOG_EAM_CI_8", "Maintenance plan call information in order lists"),
-        ("TC-08-03", "LOG_EAM_CI_8", "Vendor / material group / cost element descriptions"),
-        ("TC-08-04", "LOG_EAM_CI_8", "Measurement documents from IE03 / IL03"),
-        ("TC-20-01", "LOG_EAM_CI_20", "Create follow-on notification from maintenance order"),
+    add_heading_styled(doc, "1.6 Activation Decision — Status Overview (S8S / Licence)", level=2)
+    add_para(
+        doc,
+        "Decision log for business function activation. Primary activation and testing system: S8S. "
+        "Promotion to S1D / S1Q / S1P follows approval after S8S testing.",
+        size=10,
+        italic=True,
+    )
+
+    # Status rows: BF, Status, Comment, Link label, URL
+    bf_status = [
+        (
+            "LOG_EAM_SIMPLICITY",
+            "Will currently NOT be activated on S8S",
+            "Currently expected costs; therefore not activated until clarification.* Listed as a precondition for certain LOG_EAM_CI_6 activities.",
+            "Simplified Management of EAM Functions",
+            "https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/77c07c8d30664260a0b3ff864e6b5e78/3f3aede8ccad4a459c52a4952ca8a022.html",
+        ),
+        (
+            "LOG_EAM_CI_3",
+            "Will currently NOT be activated on S8S",
+            "Currently expected costs; therefore not activated until clarification.*",
+            "Enterprise Asset Management: Continuous Improvements",
+            "https://help.sap.com/search?q=LOG_EAM_CI_3%20Enterprise%20Asset%20Management%20Continuous%20Improvements",
+        ),
+        (
+            "LOG_EAM_CI_6",
+            "Will be activated on S8S (with limitations)",
+            "LOG_EAM_SIMPLICITY seems to be a precondition for certain activities; therefore functions may be limited after activation without that BF.",
+            "Enterprise Asset Management Part 6",
+            "https://help.sap.com/search?q=LOG_EAM_CI_6%20Enterprise%20Asset%20Management%20Part%206",
+        ),
+        (
+            "LOG_EAM_CI_8",
+            "Will be activated on S8S",
+            "Free of charge.",
+            "Enterprise Asset Management Part 8",
+            "https://help.sap.com/search?q=LOG_EAM_CI_8%20Enterprise%20Asset%20Management%20Part%208",
+        ),
+        (
+            "LOG_EAM_CI_10",
+            "Will be activated on S8S",
+            "Free of charge.",
+            "Enterprise Asset Management Part 10",
+            "https://help.sap.com/search?q=LOG_EAM_CI_10%20Enterprise%20Asset%20Management%20Part%2010",
+        ),
+        (
+            "LOG_EAM_CI_14",
+            "Will be activated on S8S",
+            "Free of charge.",
+            "Enterprise Asset Management Part 14",
+            "https://help.sap.com/search?q=LOG_EAM_CI_14%20Enterprise%20Asset%20Management%20Part%2014",
+        ),
+        (
+            "LOG_EAM_CI_17",
+            "Will be activated on S8S; S1P pending SAP licence confirmation",
+            "Currently not listed; confirmation from SAP missing. Good chance that this is free of charge.*",
+            "Enterprise Asset Management Part 17",
+            "https://help.sap.com/search?q=LOG_EAM_CI_17%20Enterprise%20Asset%20Management%20Part%2017",
+        ),
+        (
+            "LOG_EAM_CI_20",
+            "Will be activated on S8S; S1P pending SAP licence confirmation",
+            "Currently not listed; confirmation from SAP missing. Good chance that this is free of charge.*",
+            "Enterprise Asset Management Part 20",
+            "https://help.sap.com/search?q=LOG_EAM_CI_20%20Enterprise%20Asset%20Management%20Part%2020",
+        ),
     ]
-    t = doc.add_table(rows=1 + len(index), cols=3)
-    for i, h in enumerate(["Test Case ID", "Business Function", "Title"]):
+
+    status_table = doc.add_table(rows=1 + len(bf_status), cols=4)
+    for i, h in enumerate(["Business Function", "Status", "Comment", "SAP Help Link"]):
+        cell = status_table.rows[0].cells[i]
+        set_cell_text(cell, h, size=8, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF), center=True)
+        shade_cell(cell, "0B2E4A")
+
+    for r, (bf, status, comment, link_label, url) in enumerate(bf_status, start=1):
+        row = status_table.rows[r]
+        set_cell_text(row.cells[0], bf, size=8, bold=True, color=NAVY)
+        set_cell_text(row.cells[1], status, size=8)
+        set_cell_text(row.cells[2], comment, size=8)
+        # Link cell
+        row.cells[3].text = ""
+        lp = row.cells[3].paragraphs[0]
+        add_hyperlink(lp, link_label, url, size=8)
+        # Colour-code status column
+        status_l = status.lower()
+        if "not be activated" in status_l or "not activated" in status_l:
+            shade_cell(row.cells[1], "FCE4D6")  # orange-ish
+        elif "limitations" in status_l or "pending" in status_l:
+            shade_cell(row.cells[1], "FFF2CC")  # yellow
+        else:
+            shade_cell(row.cells[1], "E2EFDA")  # green
+        if r % 2 == 0:
+            shade_cell(row.cells[0], "F2F7FB")
+            shade_cell(row.cells[2], "F2F7FB")
+            shade_cell(row.cells[3], "F2F7FB")
+        for c in row.cells:
+            set_cell_borders(c, "BFBFBF", "4")
+
+    add_para(
+        doc,
+        "* These Business Functions are still subject of clarification; we have now contacted a different contact at SAP. "
+        "Expecting this will be more successful.",
+        size=9,
+        italic=True,
+        color=GRAY,
+        space_after=10,
+    )
+
+    add_heading_styled(doc, "1.7 Next Steps & Ownership", level=2)
+    next_steps = [
+        ("1", "Users will be activated on S8S for BF Activation + Testing", "—"),
+        ("2", "Activation of Business Functions 6, 8, 10, 14, 17 and 20 on S8S", "Tom"),
+        ("3", "Information sent out that testing on S8S can start", "Tom"),
+        (
+            "4",
+            "Test plan creation + coordination with colleagues from Hamburg "
+            "(Marvin Spottke + Stefan Sparmann)",
+            "Guido",
+        ),
+        ("5", "Testing + documentation of test on S8S", "Guido, Marvin, Stefan"),
+        ("6", "Approval that these BF shall be activated", "Guido, Marvin, Stefan"),
+        (
+            "7",
+            "BF Activation on S1D and S1Q (BF 17 and 20 only after clarification)",
+            "SAP Operations",
+        ),
+        ("8", "Short check on S1Q + Approval", "Guido, Marvin, Stefan"),
+        ("9", "BF Activation in S1P", "SAP Operations"),
+    ]
+    ns = doc.add_table(rows=1 + len(next_steps), cols=3)
+    for i, h in enumerate(["#", "Next Step", "Owner"]):
+        cell = ns.rows[0].cells[i]
+        set_cell_text(cell, h, size=9, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF), center=True)
+        shade_cell(cell, "1F4E79")
+    for r, (num, step, owner) in enumerate(next_steps, start=1):
+        set_cell_text(ns.rows[r].cells[0], num, size=9, center=True)
+        set_cell_text(ns.rows[r].cells[1], step, size=9)
+        set_cell_text(ns.rows[r].cells[2], owner, size=9)
+        if r % 2 == 0:
+            for c in ns.rows[r].cells:
+                shade_cell(c, "F2F7FB")
+        for c in ns.rows[r].cells:
+            set_cell_borders(c, "BFBFBF", "4")
+    ns.rows[0].cells[0].width = Cm(1.2)
+    ns.rows[0].cells[1].width = Cm(12.5)
+    ns.rows[0].cells[2].width = Cm(3.3)
+
+    doc.add_paragraph()
+    add_heading_styled(doc, "1.8 Test Case Index", level=2)
+    index = [
+        ("TC-14-01", "LOG_EAM_CI_14", "IA38 / IA39 combined task list and operation list", "Activate S8S"),
+        ("TC-14-02", "LOG_EAM_CI_14", "Enhanced mass change for equipment & functional locations (IE05 / IL05)", "Activate S8S"),
+        ("TC-14-03", "LOG_EAM_CI_14", "Sort notification catalog codes by description", "Activate S8S"),
+        ("TC-17-01", "LOG_EAM_CI_17", "Mass change task list headers & operations (IA38)", "Activate S8S*"),
+        ("TC-17-02", "LOG_EAM_CI_17", "End-of-Use date for equipment & functional locations", "Activate S8S*"),
+        ("TC-10-01", "LOG_EAM_CI_10", "Display maintenance plan cycle information (IP17/IP18)", "Activate S8S"),
+        ("TC-10-02", "LOG_EAM_CI_10", "Copy maintenance plan from reference plan", "Activate S8S"),
+        ("TC-10-03", "LOG_EAM_CI_10", "Collective entry of measurement documents", "Activate S8S"),
+        ("TC-03-01", "LOG_EAM_CI_3", "Inspection rounds — technical objects at operation level", "Deferred / N/A"),
+        ("TC-03-02", "LOG_EAM_CI_3", "Manual requirement dates for components", "Deferred / N/A"),
+        ("TC-03-03", "LOG_EAM_CI_3", "Orders from plans not released automatically", "Deferred / N/A"),
+        ("TC-03-04", "LOG_EAM_CI_3", "Action log for task lists", "Deferred / N/A"),
+        ("TC-03-05", "LOG_EAM_CI_3", "Work Clearance Management — Lineups / Verification Lists", "Deferred / N/A"),
+        ("TC-06-01", "LOG_EAM_CI_6", "Call horizon in calendar / working days", "Activate S8S (limited)"),
+        ("TC-06-02", "LOG_EAM_CI_6", "Enhanced document flow in maintenance orders", "Activate S8S (limited)"),
+        ("TC-06-03", "LOG_EAM_CI_6", "Document management at order / operation level", "Activate S8S (limited)"),
+        ("TC-06-04", "LOG_EAM_CI_6", "Cost visibility (estimated / planned / actual)", "Activate S8S (limited)"),
+        ("TC-08-01", "LOG_EAM_CI_8", "Material availability check from IW38", "Activate S8S"),
+        ("TC-08-02", "LOG_EAM_CI_8", "Maintenance plan call information in order lists", "Activate S8S"),
+        ("TC-08-03", "LOG_EAM_CI_8", "Vendor / material group / cost element descriptions", "Activate S8S"),
+        ("TC-08-04", "LOG_EAM_CI_8", "Measurement documents from IE03 / IL03", "Activate S8S"),
+        ("TC-20-01", "LOG_EAM_CI_20", "Create follow-on notification from maintenance order", "Activate S8S*"),
+    ]
+    t = doc.add_table(rows=1 + len(index), cols=4)
+    for i, h in enumerate(["Test Case ID", "Business Function", "Title", "Activation Wave"]):
         cell = t.rows[0].cells[i]
         cell.text = ""
         run = cell.paragraphs[0].add_run(h)
-        set_run_font(run, size=9, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
+        set_run_font(run, size=8, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
         shade_cell(cell, "0B2E4A")
     for r, row in enumerate(index, start=1):
         for c, val in enumerate(row):
             cell = t.rows[r].cells[c]
             cell.text = ""
             run = cell.paragraphs[0].add_run(val)
-            set_run_font(run, size=9)
+            set_run_font(run, size=8)
             if r % 2 == 0:
                 shade_cell(cell, "F2F7FB")
+        wave = row[3].lower()
+        if "deferred" in wave:
+            shade_cell(t.rows[r].cells[3], "FCE4D6")
+        elif "limited" in wave or "*" in row[3]:
+            shade_cell(t.rows[r].cells[3], "FFF2CC")
+        else:
+            shade_cell(t.rows[r].cells[3], "E2EFDA")
+
+    add_para(
+        doc,
+        "* CI_17 and CI_20: activate and test on S8S; S1P activation only after SAP licence confirmation.",
+        size=8,
+        italic=True,
+        color=GRAY,
+    )
 
     doc.add_page_break()
 
@@ -732,7 +954,15 @@ def build():
     doc.add_page_break()
 
     # ---- LOG_EAM_CI_3 ----
-    add_heading_styled(doc, "4. LOG_EAM_CI_3 — Inspection, Planning Control & Governance", level=1)
+    add_heading_styled(doc, "4. LOG_EAM_CI_3 — Inspection, Planning Control & Governance (DEFERRED)", level=1)
+    add_para(
+        doc,
+        "ACTIVATION STATUS: Will currently NOT be activated on S8S — expected costs; clarification with SAP ongoing. "
+        "Test cases below are retained for reference / future activation. Mark result as N/A for the current S8S wave unless the BF is activated later.",
+        size=10,
+        bold=True,
+        color=WARN,
+    )
     add_para(
         doc,
         "Business Value: Supports advanced inspection processes, planning flexibility, governance, and operational control "
@@ -886,7 +1116,16 @@ def build():
     doc.add_page_break()
 
     # ---- LOG_EAM_CI_6 ----
-    add_heading_styled(doc, "5. LOG_EAM_CI_6 — Planning Flexibility, Documents & Costs", level=1)
+    add_heading_styled(doc, "5. LOG_EAM_CI_6 — Planning Flexibility, Documents & Costs (LIMITED)", level=1)
+    add_para(
+        doc,
+        "ACTIVATION STATUS: Will be activated on S8S WITH LIMITATIONS. LOG_EAM_SIMPLICITY will currently not be activated "
+        "and appears to be a precondition for certain activities; some CI_6 features may be unavailable or reduced. "
+        "Document any missing function as Blocked / N/A with comment referencing SIMPLICITY.",
+        size=10,
+        bold=True,
+        color=RGBColor(0xBF, 0x8F, 0x00),
+    )
     add_para(
         doc,
         "Business Value: Improves maintenance planning flexibility (call horizon in days), order document management, "
@@ -1198,7 +1437,13 @@ def build():
             set_cell_borders(cell, "BFBFBF", "4")
 
     add_heading_styled(doc, "8.2 Sign-Off", level=2)
-    sign = doc.add_table(rows=4, cols=4)
+    sign_roles = [
+        "Tester (Guido / Marvin / Stefan)",
+        "Test Lead / Coordinator (Guido)",
+        "Hamburg review (Marvin Spottke / Stefan Sparmann)",
+        "Business Owner (PM/EAM)",
+    ]
+    sign = doc.add_table(rows=len(sign_roles) + 1, cols=4)
     sheaders = ["Role", "Name", "Signature", "Date"]
     for i, h in enumerate(sheaders):
         cell = sign.rows[0].cells[i]
@@ -1206,7 +1451,7 @@ def build():
         run = cell.paragraphs[0].add_run(h)
         set_run_font(run, size=9, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
         shade_cell(cell, "0B2E4A")
-    for r, role in enumerate(["Tester", "Test Lead / Coordinator", "Business Owner (PM/EAM)"], start=1):
+    for r, role in enumerate(sign_roles, start=1):
         for c in range(4):
             cell = sign.rows[r].cells[c]
             cell.text = ""
